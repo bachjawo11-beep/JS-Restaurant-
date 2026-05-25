@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JS Restaurant Pro</title>
+
+<style>
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  font-family:Arial,sans-serif;
+  background:#f4f4f4;
+  color:#111;
+  padding-top:90px;
+}
+
+header{
+  background:#111;
+  color:white;
+  text-align:center;
+  padding:18px;
+  font-size:28px;
+  font-weight:bold;
+
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  z-index:1000;
+}
+
+.topbar{
+  display:flex;
+  gap:10px;
+  padding:15px;
+  flex-wrap:wrap;
+}
+
+.topbar input,
+.topbar select{
+  flex:1;
+  padding:12px;
+  border-radius:10px;
+  border:none;
+  font-size:16px;
+}
+
+.mode-btn{
+  padding:12px 16px;
+  border:none;
+  background:#222;
+  color:white;
+  border-radius:10px;
+  cursor:pointer;
+}
+
+.container{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:15px;
+  padding:15px;
+}
+
+.card{
+  background:white;
+  border-radius:15px;
+  overflow:hidden;
+  box-shadow:0 3px 10px rgba(0,0,0,0.15);
+  animation:fadeIn 0.4s ease;
+}
+
+.card img{
+  width:100%;
+  height:140px;
+  object-fit:cover;
+}
+
+.card-content{
+  padding:12px;
+}
+
+.card h4{
+  margin-bottom:8px;
+}
+
+.card p{
+  margin-bottom:10px;
+  color:#555;
+}
+
+.add{
+  width:100%;
+  padding:10px;
+  border:none;
+  background:green;
+  color:white;
+  border-radius:8px;
+  font-size:16px;
+  cursor:pointer;
+}
+
+.cart{
+  background:white;
+  margin:15px;
+  padding:15px;
+  border-radius:15px;
+  box-shadow:0 3px 10px rgba(0,0,0,0.15);
+}
+
+.cart-item{
+  margin-bottom:10px;
+  padding-bottom:10px;
+  border-bottom:1px solid #ddd;
+}
+
+.qty-btn{
+  width:35px;
+  height:35px;
+  border:none;
+  border-radius:8px;
+  font-size:22px;
+  font-weight:bold;
+  margin-top:8px;
+  cursor:pointer;
+}
+
+.plus{
+  background:green;
+  color:white;
+}
+
+.minus{
+  background:red;
+  color:white;
+}
+
+.checkout{
+  width:100%;
+  padding:12px;
+  border:none;
+  background:orange;
+  color:white;
+  border-radius:10px;
+  font-size:16px;
+  margin-top:15px;
+  cursor:pointer;
+}
+
+.receipt{
+  display:none;
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  background:white;
+  padding:20px;
+  border-radius:15px;
+  width:300px;
+  z-index:2000;
+  box-shadow:0 5px 20px rgba(0,0,0,0.3);
+}
+
+.receipt button{
+  width:100%;
+  padding:10px;
+  border:none;
+  border-radius:8px;
+  margin-top:10px;
+  cursor:pointer;
+}
+
+.floating-cart{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  background:#ff9800;
+  color:white;
+  width:65px;
+  height:65px;
+  border-radius:50%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:22px;
+  font-weight:bold;
+  box-shadow:0 4px 10px rgba(0,0,0,0.3);
+  cursor:pointer;
+  z-index:1000;
+}
+
+.dark{
+  background:#111;
+  color:white;
+}
+
+.dark .card,
+.dark .cart,
+.dark .receipt,
+.dark input,
+.dark select{
+  background:#1f1f1f;
+  color:white;
+}
+
+.dark .card p{
+  color:#bbb;
+}
+
+@keyframes fadeIn{
+  from{
+    opacity:0;
+    transform:translateY(15px);
+  }
+
+  to{
+    opacity:1;
+    transform:translateY(0);
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+JS RESTAURANT PRO 🍽️
+</header>
+
+<div class="topbar">
+
+<button class="mode-btn" onclick="toggleMode()">
+Dark Mode
+</button>
+
+<input
+type="text"
+id="search"
+placeholder="Search food..."
+oninput="renderMenu()"
+>
+
+<select id="category" onchange="renderMenu()">
+  <option value="all">All</option>
+  <option value="burger">Burgers</option>
+  <option value="pizza">Pizza</option>
+  <option value="meal">Meals</option>
+  <option value="drink">Drinks</option>
+</select>
+
+</div>
+
+<div class="container" id="menu"></div>
+
+<div class="cart">
+
+<h3>Your Cart</h3>
+
+<div id="cart"></div>
+
+<h4>
+Total: $
+<span id="total">0</span>
+</h4>
+
+<button class="checkout" onclick="showReceipt()">
+Checkout
+</button>
+
+</div>
+
+<div class="cart">
+
+<h3>Sales Storage 📊</h3>
+
+<p>
+Total Orders:
+<span id="salesCount">0</span>
+</p>
+
+<div id="salesList"></div>
+
+</div>
+
+<div class="receipt" id="receipt">
+
+<h3>Receipt</h3>
+
+<div id="receiptBox"></div>
+
+<button
+style="background:green;color:white;"
+onclick="sendWhatsApp()"
+>
+Send on WhatsApp
+</button>
+
+<button
+style="background:red;color:white;"
+onclick="closeReceipt()"
+>
+Close
+</button>
+
+</div>
+
+<div class="floating-cart" onclick="scrollToCart()">
+🛒 <span id="cartCount">0</span>
+</div>
+
+<script>
+
+let menu = [
+
+{
+ id:1,
+ name:"Classic Burger",
+ price:5,
+ img:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=1000&auto=format&fit=crop",
+ cat:"burger"
+},
+
+{
+ id:2,
+ name:"Double Burger",
+ price:7,
+ img:"https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=1000&auto=format&fit=crop",
+ cat:"burger"
+},
+
+{
+ id:3,
+ name:"Pepperoni Pizza",
+ price:10,
+ img:"https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=1000&auto=format&fit=crop",
+ cat:"pizza"
+},
+
+{
+ id:4,
+ name:"Chicken Pizza",
+ price:9,
+ img:"https://images.unsplash.com/photo-1594007654729-407eedc4be65?q=80&w=1000&auto=format&fit=crop",
+ cat:"pizza"
+},
+
+{
+ id:5,
+ name:"Fried Rice",
+ price:6,
+ img:"https://images.unsplash.com/photo-1603133872878-684f208fb84b?q=80&w=1000&auto=format&fit=crop",
+ cat:"meal"
+},
+
+{
+ id:6,
+ name:"Chicken & Chips",
+ price:8,
+ img:"https://images.unsplash.com/photo-1562967916-eb82221dfb92?q=80&w=1000&auto=format&fit=crop",
+ cat:"meal"
+},
+
+{
+ id:7,
+ name:"Pepsi",
+ price:2,
+ img:"https://images.unsplash.com/photo-1629203851122-3726ecdf080e?q=80&w=1000&auto=format&fit=crop",
+ cat:"drink"
+},
+
+{
+ id:8,
+ name:"Orange Juice",
+ price:3,
+ img:"https://images.unsplash.com/photo-1600271886742-f049cd451bba?q=80&w=1000&auto=format&fit=crop",
+ cat:"drink"
+}
+
+];
+
+let cart = [];
+
+let sales =
+JSON.parse(localStorage.getItem("sales")) || [];
+
+function renderMenu(){
+
+  let search =
+  document.getElementById("search")
+  .value.toLowerCase();
+
+  let cat =
+  document.getElementById("category")
+  .value;
+
+  let box =
+  document.getElementById("menu");
+
+  box.innerHTML = "";
+
+  menu
+  .filter(m =>
+    cat === "all" || m.cat === cat
+  )
+  .filter(m =>
+    m.name.toLowerCase().includes(search)
+  )
+
+  .forEach(m=>{
+
+    box.innerHTML += `
+
+    <div class="card">
+
+      <img src="${m.img}">
+
+      <div class="card-content">
+
+        <h4>${m.name}</h4>
+
+        <p>$${m.price}</p>
+
+        <button class="add"
+        onclick="addCart(${m.id})">
+
+        Add to Cart
+
+        </button>
+
+      </div>
+
+    </div>
+
+    `;
+
+  });
+
+}
+
+function addCart(id){
+
+  let item =
+  cart.find(c => c.id === id);
+
+  if(item){
+
+    item.qty++;
+
+  }else{
+
+    let food =
+    menu.find(m => m.id === id);
+
+    cart.push({
+      ...food,
+      qty:1
+    });
+
+  }
+
+  renderCart();
+
+}
+
+function changeQty(id, amount){
+
+  let item =
+  cart.find(c => c.id === id);
+
+  if(!item) return;
+
+  item.qty += amount;
+
+  if(item.qty <= 0){
+
+    cart =
+    cart.filter(c => c.id !== id);
+
+  }
+
+  renderCart();
+
+}
+
+function renderCart(){
+
+  let box =
+  document.getElementById("cart");
+
+  box.innerHTML = "";
+
+  let total = 0;
+
+  cart.forEach(c=>{
+
+    total += c.price * c.qty;
+
+    box.innerHTML += `
+
+    <div class="cart-item">
+
+      <strong>${c.name}</strong>
+
+      <br>
+
+      $${c.price} x ${c.qty}
+
+      <br>
+
+      <button
+      class="qty-btn plus"
+      onclick="changeQty(${c.id},1)">
+      +
+      </button>
+
+      <button
+      class="qty-btn minus"
+      onclick="changeQty(${c.id},-1)">
+      −
+      </button>
+
+    </div>
+
+    `;
+
+  });
+
+  document.getElementById("total")
+  .innerText = total;
+
+  document.getElementById("cartCount")
+  .innerText = cart.length;
+
+}
+
+function renderSales(){
+
+  document.getElementById("salesCount")
+  .innerText = sales.length;
+
+  let box =
+  document.getElementById("salesList");
+
+  box.innerHTML = "";
+
+  sales.forEach(s=>{
+
+    box.innerHTML += `
+
+    <div class="cart-item">
+
+      <strong>$${s.total}</strong>
+
+      <br>
+
+      <small>${s.date}</small>
+
+    </div>
+
+    `;
+
+  });
+
+}
+
+function showReceipt(){
+
+  if(cart.length === 0){
+
+    alert("Cart is empty");
+
+    return;
+
+  }
+
+  let box =
+  document.getElementById("receiptBox");
+
+  box.innerHTML = "";
+
+  let total = 0;
+
+  cart.forEach(c=>{
+
+    let itemTotal =
+    c.price * c.qty;
+
+    total += itemTotal;
+
+    box.innerHTML += `
+    <p>
+    ${c.name} x${c.qty}
+    = $${itemTotal}
+    </p>
+    `;
+
+  });
+
+  box.innerHTML += `
+  <h3>Total: $${total}</h3>
+  `;
+
+  document.getElementById("receipt")
+  .style.display = "block";
+
+}
+
+function closeReceipt(){
+
+  document.getElementById("receipt")
+  .style.display = "none";
+
+}
+
+function sendWhatsApp(){
+
+  if(cart.length === 0){
+
+    alert("Cart is empty");
+
+    return;
+
+  }
+
+  let total = 0;
+
+  let message =
+  "Hello, I want to order:\n\n";
+
+  cart.forEach(c=>{
+
+    let itemTotal =
+    c.price * c.qty;
+
+    total += itemTotal;
+
+    message +=
+    `${c.name} x${c.qty} = $${itemTotal}\n`;
+
+  });
+
+  message += `\nTotal: $${total}`;
+
+  sales.push({
+
+    items:[...cart],
+
+    total:total,
+
+    date:new Date()
+    .toLocaleString()
+
+  });
+
+  localStorage.setItem(
+    "sales",
+    JSON.stringify(sales)
+  );
+
+  renderSales();
+
+  let phone = "2207597080";
+
+  let url =
+  "https://api.whatsapp.com/send?phone="
+  + phone
+  + "&text="
+  + encodeURIComponent(message);
+
+  window.location.href = url;
+
+  cart = [];
+
+  renderCart();
+
+  closeReceipt();
+
+}
+
+function toggleMode(){
+
+  document.body
+  .classList.toggle("dark");
+
+}
+
+function scrollToCart(){
+
+  document.querySelector(".cart")
+  .scrollIntoView({
+    behavior:"smooth"
+  });
+
+}
+
+renderMenu();
+renderCart();
+renderSales();
+
+</script>
+
+</body>
+  </html>
